@@ -1,0 +1,3 @@
+O princípio RAII associa a vida de um recurso
+à vida de um objeto.
+Quando o objeto morre, o recurso é liberado.

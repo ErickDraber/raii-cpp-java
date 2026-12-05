@@ -1,0 +1,21 @@
+  [recurso] adquirido: t2_a.txt
+  [recurso] liberado: t2_a.txt
+Arquivo: t2_a.txt
+  Linhas:     3
+  Palavras:   6
+  Caracteres: 28
+  [recurso] adquirido: t4_marcador.txt
+  [recurso] liberado: t4_marcador.txt
+ERRO [marcador] t4_marcador.txt: sequência #ERRO# encontrada na linha 3; processamento do arquivo interrompido
+ERRO [abertura] inexistente.txt: arquivo não encontrado
+  [recurso] adquirido: t2_b.txt
+  [recurso] liberado: t2_b.txt
+Arquivo: t2_b.txt
+  Linhas:     2
+  Palavras:   7
+  Caracteres: 55
+----------------------------------------
+Totais (2 arquivo(s) processado(s) com sucesso, 2 com erro)
+  Linhas:     5
+  Palavras:   13
+  Caracteres: 83

@@ -1,0 +1,4 @@
+primeira linha válida
+segunda linha válida
+aqui há um #ERRO# no meio
+esta linha nunca é lida

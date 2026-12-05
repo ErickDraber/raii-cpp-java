@@ -1,0 +1,11 @@
+  [recurso] adquirido: t1_valido.txt
+  [recurso] liberado: t1_valido.txt
+Arquivo: t1_valido.txt
+  Linhas:     3
+  Palavras:   22
+  Caracteres: 109
+----------------------------------------
+Totais (1 arquivo(s) processado(s) com sucesso, 0 com erro)
+  Linhas:     3
+  Palavras:   22
+  Caracteres: 109

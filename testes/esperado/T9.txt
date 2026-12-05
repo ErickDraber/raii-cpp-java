@@ -1,0 +1,11 @@
+  [recurso] adquirido: t9_crlf_acentos.txt
+  [recurso] liberado: t9_crlf_acentos.txt
+Arquivo: t9_crlf_acentos.txt
+  Linhas:     4
+  Palavras:   6
+  Caracteres: 28
+----------------------------------------
+Totais (1 arquivo(s) processado(s) com sucesso, 0 com erro)
+  Linhas:     4
+  Palavras:   6
+  Caracteres: 28

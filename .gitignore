@@ -1,0 +1,7 @@
+cpp/contador
+java/build/
+testes/saidas/
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.toc

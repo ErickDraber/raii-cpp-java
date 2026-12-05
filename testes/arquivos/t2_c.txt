@@ -1,0 +1,3 @@
+  espaços   extras	com	tabulações  
+
+última linha sem quebra

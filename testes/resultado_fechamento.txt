@@ -1,0 +1,19 @@
+C++ (RAII):
+  open  t2_a.txt           -> fd 3
+  close fd 3         (t2_a.txt)
+  open  t4_marcador.txt    -> fd 3
+  close fd 3         (t4_marcador.txt)
+  open  inexistente.txt    -> fd -1 (ENOENT)
+  open  t2_b.txt           -> fd 3
+  close fd 3         (t2_b.txt)
+  => todo arquivo aberto foi fechado antes do próximo
+
+Java (try-with-resources):
+  open  t2_a.txt           -> fd 4
+  close fd 4         (t2_a.txt)
+  open  t4_marcador.txt    -> fd 4
+  close fd 4         (t4_marcador.txt)
+  open  inexistente.txt    -> fd -1 (ENOENT)
+  open  t2_b.txt           -> fd 4
+  close fd 4         (t2_b.txt)
+  => todo arquivo aberto foi fechado antes do próximo

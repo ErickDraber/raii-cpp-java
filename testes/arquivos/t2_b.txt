@@ -1,0 +1,2 @@
+Java usa try-with-resources
+e a interface AutoCloseable.

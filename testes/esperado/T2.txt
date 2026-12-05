@@ -1,0 +1,23 @@
+  [recurso] adquirido: t2_a.txt
+  [recurso] liberado: t2_a.txt
+Arquivo: t2_a.txt
+  Linhas:     3
+  Palavras:   6
+  Caracteres: 28
+  [recurso] adquirido: t2_b.txt
+  [recurso] liberado: t2_b.txt
+Arquivo: t2_b.txt
+  Linhas:     2
+  Palavras:   7
+  Caracteres: 55
+  [recurso] adquirido: t2_c.txt
+  [recurso] liberado: t2_c.txt
+Arquivo: t2_c.txt
+  Linhas:     3
+  Palavras:   8
+  Caracteres: 58
+----------------------------------------
+Totais (3 arquivo(s) processado(s) com sucesso, 0 com erro)
+  Linhas:     8
+  Palavras:   21
+  Caracteres: 141

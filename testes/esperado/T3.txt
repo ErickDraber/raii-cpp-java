@@ -1,0 +1,6 @@
+ERRO [abertura] inexistente.txt: arquivo não encontrado
+----------------------------------------
+Totais (0 arquivo(s) processado(s) com sucesso, 1 com erro)
+  Linhas:     0
+  Palavras:   0
+  Caracteres: 0

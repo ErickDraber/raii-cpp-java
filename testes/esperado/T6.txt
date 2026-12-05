@@ -1,0 +1,11 @@
+  [recurso] adquirido: t6_vazio.txt
+  [recurso] liberado: t6_vazio.txt
+Arquivo: t6_vazio.txt
+  Linhas:     0
+  Palavras:   0
+  Caracteres: 0
+----------------------------------------
+Totais (1 arquivo(s) processado(s) com sucesso, 0 com erro)
+  Linhas:     0
+  Palavras:   0
+  Caracteres: 0

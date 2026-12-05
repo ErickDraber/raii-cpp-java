@@ -1,0 +1,8 @@
+  [recurso] adquirido: t7_utf8_invalido.txt
+  [recurso] liberado: t7_utf8_invalido.txt
+ERRO [leitura] t7_utf8_invalido.txt: conteúdo não é UTF-8 válido
+----------------------------------------
+Totais (0 arquivo(s) processado(s) com sucesso, 1 com erro)
+  Linhas:     0
+  Palavras:   0
+  Caracteres: 0

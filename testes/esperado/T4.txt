@@ -1,0 +1,8 @@
+  [recurso] adquirido: t4_marcador.txt
+  [recurso] liberado: t4_marcador.txt
+ERRO [marcador] t4_marcador.txt: sequência #ERRO# encontrada na linha 3; processamento do arquivo interrompido
+----------------------------------------
+Totais (0 arquivo(s) processado(s) com sucesso, 1 com erro)
+  Linhas:     0
+  Palavras:   0
+  Caracteres: 0
