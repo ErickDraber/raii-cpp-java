@@ -560,7 +560,7 @@ Nos dois casos o recurso é liberado antes de o controle chegar ao ponto que tra
 \textbf{Garantia} & \textbf{C++ / RAII} & \textbf{Java / TWR} \\
 \midrule
 Liberação em toda saída do bloco (normal, \code{return}, exceção) & sim & sim, \emph{se} usado o \code{try} \\
-Liberação garantida pelo tipo, sem exigir nada do usuário & sim, se o tipo implementa RAII$^{*}$ & não (aviso opcional \code{-Xlint}) \\
+Liberação garantida pelo tipo, sem exigir nada do usuário & sim$^{*}$ & não (aviso opcional \code{-Xlint}) \\
 Ordem inversa de liberação & sim & sim \\
 Liberação de membros/campos & automática & manual, no \code{close()} da classe \\
 Limpeza de objeto parcialmente construído & sim (membros) & não \\
