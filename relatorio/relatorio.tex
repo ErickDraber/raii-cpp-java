@@ -109,7 +109,7 @@ int processa(const char *nome) {
 
 O código acima tem três chamadas a \code{fclose} para um único \code{fopen}. Cada novo ponto de saída exige mais uma, e qualquer esquecimento é um vazamento. Em C++ a situação fica pior, porque \emph{exceções} criam pontos de saída invisíveis: qualquer chamada de função pode lançar, e o \code{fclose} do final nunca é alcançado.
 
-O RAII resolve isso amarrando o recurso a um objeto. O recurso é adquirido quando o objeto é inicializado e liberado quando o objeto é destruído. Como a linguagem \emph{garante} a destruição de objetos automáticos ao fim do seu escopo, seja qual for a forma de saída, a liberação deixa de depender da disciplina do programador. Os problemas atacados são, portanto:
+O RAII resolve isso amarrando o recurso a um objeto~\cite{stroustrup,cppreference}. O recurso é adquirido quando o objeto é inicializado e liberado quando o objeto é destruído. A linguagem \emph{garante} a destruição de objetos automáticos ao fim do seu escopo, seja qual for a forma de saída~\cite{iso}. Por isso a liberação deixa de depender da disciplina de quem \emph{usa} o objeto: basta que o autor da classe a escreva uma vez, no destrutor. Os problemas atacados são, portanto:
 \begin{itemize}
   \item \textbf{vazamentos} de recursos em caminhos de erro e retornos antecipados;
   \item \textbf{segurança diante de exceções}: o recurso é liberado durante o desempilhamento (\emph{stack unwinding});
@@ -123,9 +123,9 @@ O nome do princípio diz que \emph{adquirir um recurso é inicializar um objeto}
 
 \begin{itemize}
   \item \textbf{Aquisição $\Leftrightarrow$ inicialização.} O construtor adquire o recurso. Se não conseguir, lança exceção e a inicialização falha. Assim vale o invariante: \emph{se o objeto existe, o recurso está adquirido}.
-  \item \textbf{Escopo $\Rightarrow$ tempo de vida.} Para um objeto automático (declarado em um bloco), o tempo de vida começa quando a inicialização termina com sucesso e acaba quando o controle sai do bloco. O escopo é \emph{léxico}, ou seja, visível no texto do programa. Por isso o momento da liberação pode ser lido no código-fonte: é a chave \code{\}} que fecha o bloco.
+  \item \textbf{Escopo $\Rightarrow$ tempo de vida.} Para um objeto automático (declarado em um bloco), o tempo de vida começa quando a inicialização termina com sucesso e acaba quando o controle sai do bloco. O escopo é \emph{léxico}, ou seja, visível no texto do programa~\cite{sebesta}. Por isso o momento da liberação pode ser lido no código-fonte: é a chave \code{\}} que fecha o bloco.
   \item \textbf{Fim do tempo de vida $\Rightarrow$ liberação.} O destrutor roda exatamente uma vez, no fim do tempo de vida, e devolve o recurso.
-  \item \textbf{Ordem.} Objetos são destruídos na ordem inversa da construção. Um recurso que depende de outro (um \emph{buffer} sobre um arquivo, por exemplo) é sempre liberado antes daquele de que depende.
+  \item \textbf{Ordem.} Objetos são destruídos na ordem inversa da construção~\cite{iso}. Um recurso que depende de outro (um \emph{buffer} sobre um arquivo, por exemplo) é sempre liberado antes daquele de que depende.
 \end{itemize}
 
 O tempo de vida não precisa coincidir com um bloco. Um objeto RAII pode ser membro de outro objeto, e então vive tanto quanto o objeto que o contém. Também pode estar dentro de um \code{std::vector} ou ser movido para fora de uma função. Em todos os casos a regra continua a mesma: o recurso pertence ao objeto e acompanha o seu tempo de vida. Esse é o ponto que, como veremos, Java não reproduz.
@@ -155,16 +155,16 @@ void usa() {
 \end{lstlisting}
 
 \begin{itemize}
-  \item \textbf{Construtor}: adquire o recurso e estabelece o invariante. Lançar exceção no construtor é a forma idiomática de dizer que o objeto não pôde ser criado. Nesse caso o destrutor \emph{não} é chamado, porque não há objeto para destruir. Os membros que já tinham sido construídos, porém, são destruídos automaticamente. A nossa implementação usa essa regra (Seção~\ref{sec:impl-cpp}).
-  \item \textbf{Destrutor}: libera o recurso. Destrutores são implicitamente \code{noexcept} desde C++11. Se um destrutor lançasse exceção durante o desempilhamento causado por outra exceção, o programa seria encerrado com \code{std::terminate}. Por isso a liberação em RAII não pode falhar de forma observável. Quando falha, a falha é engolida ou registrada.
+  \item \textbf{Construtor}: adquire o recurso e estabelece o invariante. Lançar exceção no construtor é a forma idiomática de dizer que o objeto não pôde ser criado. Nesse caso o destrutor \emph{não} é chamado, porque não há objeto para destruir. Os membros que já tinham sido construídos, porém, são destruídos automaticamente ([except.ctor] em~\cite{iso}). A nossa implementação usa essa regra (Seção~\ref{sec:impl-cpp}).
+  \item \textbf{Destrutor}: libera o recurso. Destrutores são implicitamente \code{noexcept} desde C++11 ([class.dtor] em~\cite{iso}). Se um destrutor lançasse exceção durante o desempilhamento causado por outra exceção, o programa seria encerrado com \code{std::terminate}. Por isso a liberação em RAII não pode falhar de forma observável. Quando falha, a falha é engolida ou registrada. As C++ Core Guidelines tornam isso uma regra: um destrutor nunca deve falhar (C.36 e E.16 em~\cite{coreguidelines}).
   \item \textbf{Cópia}: copiar o objeto faria dois destrutores fecharem o mesmo recurso. Classes RAII proíbem a cópia ou implementam semântica de \emph{movimento}, que transfere a posse. É o que fazem \code{std::unique\_ptr}, \code{std::fstream}, \code{std::lock\_guard} e \code{std::thread}.
 \end{itemize}
 
-A biblioteca-padrão já aplica RAII em quase todos os seus tipos. \code{std::ifstream}, por exemplo, fecha o arquivo no destrutor. Ele não tem, porém, o invariante forte descrito acima: se a abertura falha, o objeto existe mesmo assim, em estado de falha (\code{failbit}). Na nossa implementação, a classe \code{ArquivoTexto} fortalece esse invariante e lança exceção quando a abertura falha.
+A biblioteca-padrão já aplica RAII em quase todos os seus tipos. \code{std::ifstream}, por exemplo, fecha o arquivo no destrutor. Ele não tem, porém, o invariante forte descrito acima: se a abertura falha, o objeto existe mesmo assim, em estado de falha (\code{failbit})~\cite{cppreference}. Na nossa implementação, a classe \code{ArquivoTexto} fortalece esse invariante e lança exceção quando a abertura falha.
 
 \subsection{AutoCloseable e try-with-resources em Java}
 
-Java não tem destrutores. Objetos vivem no \emph{heap} e são recolhidos pelo coletor de lixo quando ninguém mais os referencia, em um momento não especificado. Para liberação determinística, a linguagem oferece (desde o Java 7) a interface \code{java.lang.AutoCloseable}, com um único método \code{close()}, e a instrução try-with-resources:
+Java não tem destrutores. Objetos vivem no \emph{heap} e são recolhidos pelo coletor de lixo quando ninguém mais os referencia, em um momento não especificado. Para liberação determinística, a linguagem oferece (desde o Java 7) a interface \code{java.lang.AutoCloseable}, com um único método \code{close()}, e a instrução try-with-resources~\cite{javaapi,tutorial}:
 
 \begin{lstlisting}[style=java]
 try (BufferedReader r = Files.newBufferedReader(Path.of("dados.txt"))) {
@@ -172,7 +172,7 @@ try (BufferedReader r = Files.newBufferedReader(Path.of("dados.txt"))) {
 }                                 // r.close() é chamado aqui, por qualquer caminho
 \end{lstlisting}
 
-Os recursos declarados no cabeçalho do \code{try} precisam ser \code{AutoCloseable}. A Especificação da Linguagem Java (JLS §14.20.3) define a instrução por meio de uma tradução para \code{try}/\code{finally}. De forma simplificada, o compilador gera:
+Os recursos declarados no cabeçalho do \code{try} precisam ser \code{AutoCloseable}. A Especificação da Linguagem Java (JLS §14.20.3)~\cite{jls} define a instrução por meio de uma tradução para \code{try}/\code{finally}. De forma simplificada, o compilador gera:
 
 \begin{lstlisting}[style=java]
 final BufferedReader r = Files.newBufferedReader(Path.of("dados.txt"));
@@ -198,7 +198,7 @@ Dessa tradução saem as garantias do mecanismo:
   \item \code{close()} é chamado ao sair do bloco por fim normal, \code{return}, \code{break}, \code{continue} ou exceção;
   \item se a \emph{inicialização} do recurso lança, não há nada a fechar e \code{close()} não é chamado;
   \item com vários recursos, eles são fechados na ordem inversa da declaração;
-  \item se o corpo lança uma exceção e \code{close()} também lança, a exceção do corpo prevalece e a de \code{close()} é anexada a ela como \emph{suprimida} (\code{getSuppressed()}). Antes do Java~7, um \code{finally} escrito à mão costumava fazer a exceção de \code{close()} apagar a original.
+  \item se o corpo lança uma exceção e \code{close()} também lança, a exceção do corpo prevalece e a de \code{close()} é anexada a ela como \emph{suprimida} (\code{getSuppressed()})~\cite{javaapi}. Antes do Java~7, um \code{finally} escrito à mão costumava fazer a exceção de \code{close()} apagar a original, motivo pelo qual Bloch recomenda preferir try-with-resources a \code{try}/\code{finally}~\cite{bloch}.
 \end{itemize}
 
 \subsection{Por que try-with-resources não é RAII no sentido clássico}
@@ -209,7 +209,7 @@ O try-with-resources entrega \emph{o mesmo efeito} que o RAII no caso mais comum
   \item \textbf{A liberação está ligada à instrução, não ao objeto.} Em RAII, quem garante a liberação é o tipo: todo objeto \code{Arquivo} libera seu recurso, onde quer que esteja. Em Java, quem garante é a instrução \code{try}. O mesmo objeto, criado fora de um try-with-resources, simplesmente vaza. Nada no sistema de tipos obriga o uso correto. O compilador emite no máximo um aviso (\code{-Xlint:try}), e ferramentas externas fazem o resto.
   \item \textbf{O tempo de vida do objeto não termina com a liberação.} Depois de \code{close()}, o objeto continua existindo, acessível por qualquer referência que tenha escapado do bloco, agora num estado ``fechado'' em que as operações lançam \code{IOException}. Em C++ o objeto RAII \emph{deixa de existir} quando o recurso é liberado, e o estado ``fechado'' nem chega a ser representável.
   \item \textbf{Não é composicional.} Se uma classe Java tem um campo \code{AutoCloseable}, nada fecha esse campo automaticamente. A classe precisa implementar o próprio \code{close()} e repassar a chamada à mão. Em C++, um membro RAII é destruído automaticamente quando o objeto que o contém é destruído, sem nenhuma linha de código.
-  \item \textbf{A posse não pode ser transferida.} Em C++ um objeto RAII pode ser movido para fora da função, para dentro de um contêiner ou para outro objeto, e o recurso o acompanha. Em Java o try-with-resources sempre fecha o recurso no fim do bloco. Para entregá-lo a outra parte do programa é preciso abrir mão do mecanismo e voltar ao gerenciamento manual.
+  \item \textbf{Não há semântica de transferência de posse.} Em C++ um objeto RAII pode ser \emph{movido} (\code{std::move}) para fora da função, para dentro de um contêiner ou para outro objeto. A posse muda de dono, o recurso acompanha o novo dono e o objeto de origem fica vazio, sem nada a liberar. Java permite, naturalmente, passar a referência adiante e combinar quem será responsável por fechar o recurso. A linguagem, porém, não tem noção de posse: a referência é \emph{copiada}, não movida, e o objeto original continua acessível a quem o tinha. Além disso, o try-with-resources sempre fecha o recurso no fim do bloco. Entregar o recurso a outra parte do programa significa, portanto, sair do mecanismo e definir a responsabilidade pelo fechamento por convenção e documentação, sem verificação da linguagem.
   \item \textbf{Aquisição e inicialização não coincidem necessariamente.} Um construtor Java que abre um arquivo e depois lança exceção deixa o arquivo aberto, porque a variável do \code{try} nunca recebe o objeto e não há destruição de membros parcialmente construídos. Na nossa implementação evitamos esse problema com uma fábrica estática (Seção~\ref{sec:impl-java}).
 \end{enumerate}
 
@@ -222,7 +222,7 @@ Em resumo, RAII é uma propriedade do \emph{tipo} combinada com o modelo de temp
 O coletor de lixo resolve bem o problema da memória e mal o de recursos externos, por três razões:
 \begin{itemize}
   \item o coletor só vê a pressão sobre o \emph{heap}. Um programa pode esgotar os descritores de arquivo do processo (tipicamente 1024 no Linux) muito antes de o \emph{heap} ficar cheio, e nenhuma coleta será disparada por isso;
-  \item finalizadores (\code{finalize()}) rodavam em momento imprevisível, em outra \emph{thread}, e podiam nem rodar. Por isso foram depreciados para remoção (JEP~421, Java~18). O substituto, \code{java.lang.ref.Cleaner}, é apenas uma rede de segurança;
+  \item finalizadores (\code{finalize()}) rodavam em momento imprevisível, em outra \emph{thread}, e podiam nem rodar. Por isso foram depreciados para remoção (JEP~421, Java~18)~\cite{jep421,bloch}. O substituto, \code{java.lang.ref.Cleaner}, é apenas uma rede de segurança;
   \item \emph{locks}, transações e conexões têm semântica: liberá-los ``mais tarde'' muda o comportamento do programa, não só o consumo de recursos.
 \end{itemize}
 
@@ -233,7 +233,7 @@ for (int i = 0; i < 100_000; i++) {
 }   // memória baixa => pouca coleta => "Too many open files" (IOException)
 \end{lstlisting}
 
-As duas coisas, portanto, são ortogonais. Java gerencia memória por coleta de lixo e outros recursos por try-with-resources. C++ não tem coleta de lixo e usa o mesmo mecanismo, RAII, para memória (\code{std::unique\_ptr}, \code{std::vector}) e para qualquer outro recurso.
+As duas coisas, portanto, são ortogonais. Java gerencia memória por coleta de lixo e outros recursos por try-with-resources~\cite{bloch}. C++ não tem coleta de lixo. Nele, o RAII aplicado por tipos como \code{std::unique\_ptr} e \code{std::vector} serve tanto para memória quanto para os demais recursos.
 
 % ===========================================================================
 \section{Descrição das implementações}
@@ -302,6 +302,7 @@ Alguns pontos merecem atenção:
   \item \textbf{O construtor fortalece o invariante de \code{std::ifstream}}: se a abertura falhar, ele lança exceção, e assim todo \code{ArquivoTexto} existente tem um arquivo aberto.
   \item \textbf{Objeto parcialmente construído.} Quando o argumento é um diretório, \code{fluxo\_(nome)} consegue abrir (no Linux, abrir um diretório para leitura funciona) e o corpo do construtor lança em seguida. O destrutor de \code{ArquivoTexto} não roda, porque o objeto não chegou a existir, mas \code{fluxo\_}, que já estava construído, é destruído pela linguagem e fecha o descritor. O caso T8 exercita exatamente essa situação, e a saída confirma que não há linha ``liberado'', já que o destrutor da classe nunca rodou.
   \item \textbf{Não copiável}, para que exista um único dono.
+  \item \textbf{Motivo da falha de abertura via \code{errno}: dependência da implementação.} \code{std::ifstream} informa \emph{se} a abertura falhou (\code{is\_open()}), mas não o \emph{motivo}. Para distinguir ``arquivo não encontrado'' (\code{ENOENT}) de ``acesso negado'' (\code{EACCES}), o construtor lê \code{errno} logo após a inicialização de \code{fluxo\_}. O padrão C++ não garante que \code{std::basic\_filebuf::open} preencha \code{errno}~\cite{cppreference}. Isso funciona no ambiente testado porque a libstdc++ do GCC abre o arquivo com \code{fopen}, que no POSIX define \code{errno}. É, portanto, um comportamento da implementação, não da linguagem. Com outra biblioteca o motivo poderia sair impreciso, caindo na mensagem genérica ``falha ao abrir o arquivo'' ou herdando um \code{errno} antigo. A \emph{detecção} da falha e a \emph{liberação} do recurso não dependem disso. Uma solução portátil exigiria abrir o arquivo por uma API que devolva \code{std::error\_code}, o que os fluxos da biblioteca-padrão de C++17 não oferecem. Em Java o problema não aparece, porque \code{Files.newBufferedReader} lança subclasses específicas de \code{IOException} (\code{NoSuchFileException}, \code{AccessDeniedException})~\cite{javaapi}.
 \end{itemize}
 
 A função que processa um arquivo declara o recurso como variável local. Não há nenhum tratamento de liberação nela:
@@ -426,7 +427,7 @@ A classe \code{Contagem} é um \code{record} e a hierarquia \code{ErroProcessame
 
 \subsection{Procedimento}
 
-O script \code{testes/executar\_testes.sh} executa cada caso nas duas versões com \code{--rastrear}. Ele compara a saída de cada versão com o arquivo esperado (\code{testes/esperado/Tn.txt}), compara as duas saídas entre si (\code{cmp}, byte a byte) e confere se os códigos de saída coincidem. Os valores esperados foram conferidos com um terceiro cálculo, independente, feito em Python com os mesmos critérios. Além dos seis casos pedidos, incluímos três casos extras: um erro de \emph{leitura} propriamente dito (T7), um diretório no lugar de arquivo (T8) e um arquivo que exercita os critérios de contagem (T9). Ambiente: Ubuntu 24.04, GCC~13.3 (\code{-std=c++17}), OpenJDK~21.
+O script \code{testes/executar\_testes.sh} executa cada caso nas duas versões com \code{--rastrear}. Ele compara a saída de cada versão com o arquivo esperado (\code{testes/esperado/Tn.txt}), compara as duas saídas entre si (\code{cmp}, byte a byte) e confere se os códigos de saída coincidem. Os valores esperados foram conferidos com um terceiro cálculo, independente, feito em Python com os mesmos critérios. Esse cálculo está no repositório (\code{testes/contagem\_independente.py}): ele refaz a saída de cada caso sem reaproveitar código das duas implementações e a compara com os arquivos esperados. Além dos seis casos pedidos, incluímos três casos extras: um erro de \emph{leitura} propriamente dito (T7), um diretório no lugar de arquivo (T8) e um arquivo que exercita os critérios de contagem (T9). Ambiente: Ubuntu 24.04, GCC~13.3 (\code{-std=c++17}), OpenJDK~21. Para que qualquer pessoa possa reproduzir os resultados, o repositório também tem um \emph{workflow} do GitHub Actions (\code{.github/workflows/testes.yml}). A cada \emph{push} ele compila as duas versões nesse mesmo ambiente e executa todos os testes deste capítulo, inclusive a verificação com \code{strace}.
 
 \begin{center}
 \small
@@ -492,6 +493,26 @@ C++ (RAII):                              Java (try-with-resources):
 
 Nas duas versões, cada \code{openat} bem-sucedido é seguido do \code{close} do mesmo descritor \emph{antes} da abertura seguinte, inclusive para o arquivo interrompido por \code{\#ERRO\#}. O próprio número do descritor confirma isso: o sistema sempre entrega o menor número livre, e a reutilização do mesmo número (3 em C++, 4 em Java, já que a JVM mantém outro descritor aberto) mostra que o anterior já tinha sido fechado.
 
+\subsection{Teste complementar: falha durante a liberação (T10)}
+
+Os casos T1 a T9 não exercitam uma falha \emph{no próprio fechamento}, porque um arquivo aberto só para leitura praticamente nunca falha ao ser fechado. Para mostrar concretamente o que cada mecanismo faz nessa situação, o script \code{testes/falha\_liberacao.sh} compila e executa dois programas pequenos (\code{testes/falha\_liberacao/}). Neles o recurso é simulado e \emph{sempre} falha ao ser liberado. Há dois cenários: (1)~o corpo do bloco termina normalmente; (2)~o corpo lança uma exceção. As saídas são comparadas com \code{testes/esperado/T10\_java.txt} e \code{T10\_cpp.txt}.
+
+\begin{lstlisting}[style=saida]
+Java (try-with-resources):                         C++ (RAII):
+Cenário 1: corpo termina normalmente               Cenário 1: corpo termina normalmente
+  [recurso] close() chamado: R1                      [recurso] destrutor chamado: R1
+  capturada: IOException: falha ... R1               falha ao liberar R1 registrada no
+  suprimidas: 0                                        destrutor (não pode ser propagada)
+                                                     nenhuma exceção chegou ao chamador
+Cenário 2: corpo lança, close() também falha       Cenário 2: corpo lança, liberação falha
+  [recurso] close() chamado: R2                      [recurso] destrutor chamado: R2
+  capturada: IllegalStateException: erro no corpo    falha ao liberar R2 registrada ...
+  suprimidas: 1                                      capturada: erro no corpo do bloco
+    - IOException: falha simulada ao fechar R2       (não há exceções suprimidas)
+\end{lstlisting}
+
+Em Java, no cenário~1 a falha de \code{close()} é a exceção principal e chega ao chamador. No cenário~2 prevalece a exceção do corpo, e a de \code{close()} aparece em \code{getSuppressed()}, exatamente como na tradução da JLS mostrada na Seção~1.4~\cite{jls}. Em C++ o destrutor é \code{noexcept} (o programa confirma isso com \code{static\_assert(std::is\_nothrow\_destructible<...>)}). Por isso a falha não pode sair do destrutor em nenhum dos cenários: só pode ser tratada lá dentro, aqui apenas registrada. No cenário~2, a exceção do corpo chega ao \code{catch} sem nenhuma informação sobre a falha de liberação. O teste confirma na prática a diferença discutida na Seção~4: Java informa falhas de liberação, e C++ exige que o tipo as resolva internamente.
+
 \subsection{Como cada implementação garante a liberação em cada situação}
 
 \begin{center}
@@ -539,28 +560,30 @@ Nos dois casos o recurso é liberado antes de o controle chegar ao ponto que tra
 \textbf{Garantia} & \textbf{C++ / RAII} & \textbf{Java / TWR} \\
 \midrule
 Liberação em toda saída do bloco (normal, \code{return}, exceção) & sim & sim, \emph{se} usado o \code{try} \\
-Uso do mecanismo exigido pelo tipo & sim (destrutor sempre existe) & não (aviso opcional \code{-Xlint}) \\
+Liberação garantida pelo tipo, sem exigir nada do usuário & sim, se o tipo implementa RAII$^{*}$ & não (aviso opcional \code{-Xlint}) \\
 Ordem inversa de liberação & sim & sim \\
 Liberação de membros/campos & automática & manual, no \code{close()} da classe \\
 Limpeza de objeto parcialmente construído & sim (membros) & não \\
 Objeto inexistente após a liberação & sim & não (estado ``fechado'') \\
-Transferência de posse (\emph{move}) & sim & não pelo mecanismo \\
+Transferência de posse (\emph{move}) & sim & não (só por convenção) \\
 Informação sobre falha ao liberar & não (\code{noexcept}) & sim (suprimidas) \\
 Proteção contra uso após liberação & sim, para objetos automáticos & em tempo de execução (\code{IOException}) \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-A linha de uso após liberação merece uma ressalva: C++ protege contra uso de um objeto \emph{automático} depois do seu tempo de vida porque o nome deixa de estar em escopo. Ponteiros e referências pendentes continuam sendo possíveis, e aí o resultado é comportamento indefinido, não uma exceção. Java troca essa possibilidade por uma falha bem definida em tempo de execução.
+$^{*}$ Todo tipo de classe em C++ tem destrutor (o compilador gera um implícito quando a classe não declara). A simples existência do destrutor, porém, não libera nada. Um destrutor implícito destrói os membros, mas não chama \code{fclose} em um \code{FILE*} nem \code{delete} em um ponteiro cru que a classe guarde. O ``sim'' da tabela vale para tipos que de fato encapsulam o recurso: os que o liberam no próprio destrutor ou que o guardam em membros que já são RAII, como \code{ArquivoTexto} com seu \code{std::ifstream}. Nesse caso a liberação ocorre automaticamente ao fim do tempo de vida do objeto~\cite{iso,cppreference}.
+
+Também a linha de uso após liberação merece uma ressalva: C++ protege contra uso de um objeto \emph{automático} depois do seu tempo de vida porque o nome deixa de estar em escopo. Ponteiros e referências pendentes continuam sendo possíveis, e aí o resultado é comportamento indefinido, não uma exceção. Java troca essa possibilidade por uma falha bem definida em tempo de execução.
 
 \paragraph{Diferenças fundamentais entre RAII e try-with-resources}
 Relacionando com os conceitos da disciplina:
 \begin{enumerate}
-  \item \textbf{Modelo de tempo de vida e de armazenamento.} C++ tem variáveis \emph{dinâmicas de pilha} (na classificação de Sebesta), com alocação e desalocação ligadas à ativação do bloco. Por isso o fim de um tempo de vida é um evento observável, ao qual se pode ligar um destrutor. Em Java todo objeto é \emph{dinâmico de heap explícito} (criado com \code{new}) com desalocação \emph{implícita}, feita pelo coletor, de modo que o fim do tempo de vida não é observável e não serve para liberar recursos. O try-with-resources contorna isso ligando a liberação ao \emph{escopo} da variável, não ao tempo de vida do objeto.
-  \item \textbf{Mecanismo semântico × açúcar sintático.} O RAII não é uma construção sintática: é um padrão que usa uma garantia do modelo de execução, a de que destrutores rodam no fim do tempo de vida. O try-with-resources é definido pela JLS por tradução para \code{try}/\code{finally}, ou seja, é \emph{açúcar sintático} para um padrão que antes era escrito à mão.
-  \item \textbf{Responsabilidade do autor do tipo × do usuário do tipo.} Em C++ quem escreve a classe garante a liberação uma vez, e todos os usos ficam corretos. Em Java quem escreve a classe só declara \code{AutoCloseable}, e cada usuário precisa lembrar de usar o \code{try}. Isso tem efeito direto sobre \emph{confiabilidade}, um dos critérios de avaliação de linguagens da disciplina: em C++ o erro de esquecer a liberação simplesmente não pode ser escrito.
-  \item \textbf{Ortogonalidade.} Em C++ o mesmo mecanismo serve para memória, arquivos, \emph{locks} e qualquer outro recurso, e compõe com contêineres, membros e movimentação. Em Java a memória tem um mecanismo (coleta de lixo) e os demais recursos têm outro (try-with-resources), que só funciona no formato ``um bloco''.
-  \item \textbf{Tratamento de exceções.} Os dois dependem do modelo de exceções da linguagem: o RAII, do desempilhamento que destrói os objetos locais; o try-with-resources, do \code{finally}. Java acrescenta as exceções suprimidas, que não existem em C++ porque lá a liberação não pode lançar.
+  \item \textbf{Modelo de tempo de vida e de armazenamento.} C++ tem variáveis \emph{dinâmicas de pilha} (na classificação de Sebesta~\cite{sebesta}), com alocação e desalocação ligadas à ativação do bloco. Por isso o fim de um tempo de vida é um evento observável, ao qual se pode ligar um destrutor. Em Java todo objeto é \emph{dinâmico de heap explícito} (criado com \code{new}) com desalocação \emph{implícita}, feita pelo coletor, de modo que o fim do tempo de vida não é observável e não serve para liberar recursos. O try-with-resources contorna isso ligando a liberação ao \emph{escopo} da variável, não ao tempo de vida do objeto.
+  \item \textbf{Mecanismo semântico × açúcar sintático.} O RAII não é uma construção sintática: é um padrão que usa uma garantia do modelo de execução, a de que destrutores rodam no fim do tempo de vida. O try-with-resources é definido pela JLS~\cite{jls} por tradução para \code{try}/\code{finally}, ou seja, é \emph{açúcar sintático} para um padrão que antes era escrito à mão.
+  \item \textbf{Responsabilidade do autor do tipo × do usuário do tipo.} Em C++ quem escreve uma classe RAII garante a liberação uma vez, no destrutor, e todos os usos \emph{dessa classe} ficam corretos. Em Java quem escreve a classe só declara \code{AutoCloseable}, e cada usuário precisa lembrar de usar o \code{try}. Isso tem efeito direto sobre \emph{confiabilidade}, um dos critérios de avaliação de linguagens da disciplina~\cite{sebesta}: quando o recurso está encapsulado em um tipo RAII corretamente implementado, quem usa o tipo não tem como esquecer a liberação, porque não existe chamada a esquecer. A garantia, porém, é do \emph{tipo}, não da linguagem como um todo. C++ não impõe o padrão: nada impede outro trecho do programa de usar \code{fopen}/\code{fclose}, \code{new}/\code{delete} ou uma classe mal escrita, e nesses casos o esquecimento volta a ser possível. As C++ Core Guidelines recomendam justamente evitar essas operações manuais e deixar a liberação a cargo de objetos~\cite{coreguidelines}.
+  \item \textbf{Ortogonalidade.} Em C++ o mesmo mecanismo, destrutores ligados ao tempo de vida, pode ser usado para memória, arquivos, \emph{locks} e qualquer outro recurso, desde que exista um tipo responsável por cada recurso. A biblioteca-padrão já fornece vários (\code{std::unique\_ptr}, \code{std::fstream}, \code{std::lock\_guard}), e o programador escreve os que faltarem, como a nossa \code{ArquivoTexto}. Esses tipos compõem com contêineres, membros e movimentação. Em Java a memória tem um mecanismo (coleta de lixo) e os demais recursos têm outro (try-with-resources), que só funciona no formato ``um bloco''.
+  \item \textbf{Tratamento de exceções.} Os dois dependem do modelo de exceções da linguagem~\cite{sebesta}: o RAII, do desempilhamento que destrói os objetos locais; o try-with-resources, do \code{finally}. Java acrescenta as exceções suprimidas, que não existem em C++ porque lá a liberação não pode lançar.
 \end{enumerate}
 
 Na prática, para o problema proposto (um recurso usado dentro de uma única função), as duas soluções ficaram igualmente curtas, corretas e legíveis. As diferenças aparecem em cenários que o problema não exige, e é nelas que o RAII se mostra o mecanismo mais geral: recursos armazenados em estruturas de dados, recursos que são membros de outros objetos, posse transferida entre partes do programa e falhas durante a construção.
@@ -568,28 +591,26 @@ Na prática, para o problema proposto (um recurso usado dentro de uma única fun
 % ===========================================================================
 \section{Conclusão}
 
-Implementamos o mesmo programa em C++ e em Java, com os mesmos critérios de contagem e saídas idênticas byte a byte nos nove casos de teste. Nas duas versões nenhum caminho de execução chama \code{close()} explicitamente, e a verificação com \code{strace} confirmou que todo arquivo aberto é fechado antes da abertura do seguinte, inclusive quando o processamento é interrompido por \code{\#ERRO\#} ou por erro de leitura.
+Implementamos o mesmo programa em C++ e em Java, com os mesmos critérios de contagem e saídas idênticas byte a byte nos nove casos de teste. Nas duas versões nenhum caminho de execução chama \code{close()} explicitamente, e a verificação com \code{strace} confirmou que todo arquivo aberto é fechado antes da abertura do seguinte, inclusive quando o processamento é interrompido por \code{\#ERRO\#} ou por erro de leitura. O teste complementar T10 mostrou ainda a diferença no tratamento de falhas \emph{durante} a liberação: Java as informa como exceção principal ou suprimida, enquanto em C++ o destrutor \code{noexcept} precisa resolvê-las internamente.
 
 O principal aprendizado é que \emph{liberação determinística} e \emph{RAII} não são a mesma coisa. As duas linguagens oferecem a primeira. Só C++ oferece a segunda, porque só C++ tem tempos de vida de objeto determinísticos e observáveis, aos quais o destrutor se prende. O try-with-resources reproduz o efeito do RAII no caso do bloco único, mas a garantia vem da \emph{instrução}, não do \emph{tipo}. Essa diferença apareceu concretamente na implementação. Em C++, o caso do diretório (objeto parcialmente construído) foi resolvido pela própria linguagem. Em Java, tivemos de criar uma fábrica estática para não vazar o recurso numa situação análoga.
 
 Também ficou claro que coleta de lixo e gerenciamento de recursos são problemas distintos: o coletor gerencia memória e não tem como saber quando um descritor de arquivo precisa ser devolvido. Por fim, o trabalho mostrou que definir critérios de contagem ``equivalentes nas duas linguagens'' tem custo, porque C++ trabalha com bytes e Java com UTF-16. Tivemos de fixar a codificação, contar pontos de código e validar o UTF-8 manualmente em C++ para chegar ao mesmo resultado.
 
 % ===========================================================================
-\section*{Referências}
-\addcontentsline{toc}{section}{Referências}
 \small
-\begin{enumerate}[label={[\arabic*]}, leftmargin=2em]
-  \item SEBESTA, R. W. \emph{Conceitos de Linguagens de Programação}. 11. ed. Porto Alegre: Bookman, 2018. Cap. 5 (vinculações, tempo de vida e escopo) e cap. 14 (tratamento de exceções).
-  \item STROUSTRUP, B. \emph{The C++ Programming Language}. 4. ed. Addison-Wesley, 2013. Seções 13.3 (Resource Management) e 17.2 (Constructors and Destructors).
-  \item STROUSTRUP, B.; SUTTER, H. (ed.). \emph{C++ Core Guidelines}, seções R.1 e E.6. Disponível em: \url{https://isocpp.github.io/CppCoreGuidelines/}.
-  \item CPPREFERENCE. \emph{RAII}; \emph{std::basic\_ifstream}; \emph{Lifetime}. Disponível em: \url{https://en.cppreference.com/w/cpp/language/raii}.
-  \item ISO/IEC 14882:2017. \emph{Programming Languages — C++}. [class.dtor], [except.ctor].
-  \item GOSLING, J. et al. \emph{The Java Language Specification, Java SE 21 Edition}. Oracle, 2023. §14.20.3 (try-with-resources). Disponível em: \url{https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html\#jls-14.20.3}.
-  \item ORACLE. \emph{Java SE 21 API: java.lang.AutoCloseable; java.nio.file.Files; java.lang.Throwable\#addSuppressed}. Disponível em: \url{https://docs.oracle.com/en/java/javase/21/docs/api/}.
-  \item ORACLE. \emph{The Java Tutorials — The try-with-resources Statement}. Disponível em: \url{https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html}.
-  \item BLOCH, J. \emph{Effective Java}. 3. ed. Addison-Wesley, 2018. Itens 8 (evite finalizadores e cleaners) e 9 (prefira try-with-resources a try-finally).
-  \item OPENJDK. \emph{JEP 421: Deprecate Finalization for Removal}. Disponível em: \url{https://openjdk.org/jeps/421}.
-\end{enumerate}
+\begin{thebibliography}{10}
+  \bibitem{sebesta} SEBESTA, R. W. \emph{Conceitos de Linguagens de Programação}. 11. ed. Porto Alegre: Bookman, 2018. Cap. 1 (critérios de avaliação de linguagens), cap. 5 (vinculações, tempo de vida e escopo) e cap. 14 (tratamento de exceções).
+  \bibitem{stroustrup} STROUSTRUP, B. \emph{The C++ Programming Language}. 4. ed. Addison-Wesley, 2013. Seções 13.3 (Resource Management) e 17.2 (Constructors and Destructors).
+  \bibitem{coreguidelines} STROUSTRUP, B.; SUTTER, H. (ed.). \emph{C++ Core Guidelines}, seções R.1, C.36, E.6 e E.16. Disponível em: \url{https://isocpp.github.io/CppCoreGuidelines/}.
+  \bibitem{cppreference} CPPREFERENCE. \emph{RAII}; \emph{std::basic\_ifstream}; \emph{Lifetime}. Disponível em: \url{https://en.cppreference.com/w/cpp/language/raii}.
+  \bibitem{iso} ISO/IEC 14882:2017. \emph{Programming Languages — C++}. [class.dtor], [except.ctor].
+  \bibitem{jls} GOSLING, J. et al. \emph{The Java Language Specification, Java SE 21 Edition}. Oracle, 2023. §14.20.3 (try-with-resources). Disponível em: \url{https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html\#jls-14.20.3}.
+  \bibitem{javaapi} ORACLE. \emph{Java SE 21 API: java.lang.AutoCloseable; java.nio.file.Files; java.lang.Throwable\#addSuppressed}. Disponível em: \url{https://docs.oracle.com/en/java/javase/21/docs/api/}.
+  \bibitem{tutorial} ORACLE. \emph{The Java Tutorials — The try-with-resources Statement}. Disponível em: \url{https://docs.oracle.com/javase/tutorial/essential/exceptions/tryResourceClose.html}.
+  \bibitem{bloch} BLOCH, J. \emph{Effective Java}. 3. ed. Addison-Wesley, 2018. Itens 8 (evite finalizadores e cleaners) e 9 (prefira try-with-resources a try-finally).
+  \bibitem{jep421} OPENJDK. \emph{JEP 421: Deprecate Finalization for Removal}. Disponível em: \url{https://openjdk.org/jeps/421}.
+\end{thebibliography}
 \normalsize
 
 % ===========================================================================

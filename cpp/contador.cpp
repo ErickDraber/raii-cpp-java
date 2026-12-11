@@ -159,6 +159,13 @@ public:
         // Neste ponto fluxo_ já foi construído. Se lançarmos exceção daqui,
         // o destrutor de ~ArquivoTexto NÃO roda (o objeto não chegou a
         // existir), mas o membro fluxo_ é destruído automaticamente.
+        //
+        // std::ifstream informa SE a abertura falhou, não o MOTIVO. O motivo é
+        // lido de errno logo após a abertura. O padrão C++ não garante que
+        // basic_filebuf::open preencha errno: isso vale na libstdc++ (GCC),
+        // que abre o arquivo com fopen(), e o POSIX exige que fopen defina
+        // errno. Em outra biblioteca o motivo poderia sair impreciso; a
+        // detecção da falha (is_open) e a liberação não dependem disso.
         const int erro = errno;
         std::error_code ec;
         if (std::filesystem::is_directory(nome_, ec)) {

@@ -1,5 +1,7 @@
 # RAII em C++ × try-with-resources em Java
 
+[![Testes e relatório](https://github.com/ErickDraber/raii-cpp-java/actions/workflows/testes.yml/badge.svg)](https://github.com/ErickDraber/raii-cpp-java/actions/workflows/testes.yml)
+
 Trabalho de implementação de **Conceitos de Linguagens de Programação** (UFPel) — *Gerenciamento determinístico de recursos*.
 
 **Integrantes:** Erick Draber · Gabriel Madureira · Tiago Duarte Mackedanz · Yuri Rosa
@@ -69,11 +71,15 @@ Totais (1 arquivo(s) processado(s) com sucesso, 1 com erro)
 ## Testes
 
 ```bash
-make testes                      # compila e roda T1–T9
+make testes                      # compila e roda T1–T9, T10 e o cálculo independente em Python
 ./testes/verificar_fechamento.sh # (Linux + strace) confere openat/close no nível do SO
 ```
 
-`executar_testes.sh` roda cada caso nas duas versões, compara cada saída com `testes/esperado/Tn.txt` e compara as duas saídas entre si.
+- `executar_testes.sh` roda cada caso T1–T9 nas duas versões, compara cada saída com `testes/esperado/Tn.txt` e compara as duas saídas entre si.
+- `falha_liberacao.sh` (T10) compila e roda `testes/falha_liberacao/`, em que o recurso simulado **sempre falha ao ser liberado**: em Java a falha de `close()` vira exceção principal ou **suprimida**; em C++ o destrutor é `noexcept` e a falha não pode sair dele.
+- `contagem_independente.py` recalcula em Python, sem reaproveitar código das implementações, as saídas de T1–T9 e as compara com os arquivos esperados.
+
+Os testes foram feitos para Linux (Ubuntu 24.04, GCC 13.3, OpenJDK 21). O workflow do GitHub Actions (`.github/workflows/testes.yml`) roda **todos** eles — inclusive a verificação com `strace` — a cada push, e também compila o relatório em PDF. No Windows, a saída do Java usa `\r\n` e não bate byte a byte com os arquivos esperados.
 
 | Caso | Situação | Arquivos | Resultado esperado |
 |---|---|---|---|
@@ -86,6 +92,11 @@ make testes                      # compila e roda T1–T9
 | T7 | *(extra)* erro de leitura | `t7_utf8_invalido.txt` | `ERRO [leitura] … não é UTF-8 válido` |
 | T8 | *(extra)* diretório | `t8_diretorio` | `ERRO [abertura] … não é um arquivo regular` |
 | T9 | *(extra)* CRLF, acentos, linha vazia | `t9_crlf_acentos.txt` | 4 / 6 / 28 |
+| T10 | *(extra)* falha ao liberar o recurso | recurso simulado | Java: exceção de `close()` principal / suprimida; C++: falha tratada no destrutor |
+
+### Observação sobre a mensagem de erro de abertura em C++
+
+`std::ifstream` informa **se** a abertura falhou, mas não o **motivo**. Para distinguir "arquivo não encontrado" de "acesso negado", `cpp/contador.cpp` lê `errno` logo após a abertura. O padrão C++ não garante que `std::basic_filebuf::open` preencha `errno`; isso funciona com a libstdc++ do GCC (que usa `fopen`, e o POSIX exige que `fopen` defina `errno`), mas é comportamento da implementação. Com outra biblioteca, o motivo pode sair impreciso. A detecção da falha e a liberação do recurso não dependem disso.
 
 ## Critérios de contagem
 
@@ -110,9 +121,14 @@ Definidos para que as duas linguagens deem exatamente o mesmo resultado:
 ├── testes/
 │   ├── arquivos/               entradas dos testes
 │   ├── esperado/               saídas esperadas T1–T9
-│   ├── executar_testes.sh
+│   ├── esperado/T10_*.txt      saídas esperadas do T10
+│   ├── falha_liberacao/        T10: recurso que falha ao ser liberado (C++ e Java)
+│   ├── executar_testes.sh      T1–T9
+│   ├── falha_liberacao.sh      T10
+│   ├── contagem_independente.py  cálculo independente em Python
 │   ├── verificar_fechamento.sh
 │   └── resultado_fechamento.txt
-├── relatorio/                  relatorio.pdf e fonte LaTeX
+├── relatorio/                  relatorio.pdf e fonte LaTeX (XeLaTeX)
+├── .github/workflows/          integração contínua (testes + PDF)
 └── Makefile
 ```

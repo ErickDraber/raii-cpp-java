@@ -1,0 +1,14 @@
+Cenário 1: corpo termina normalmente, liberação falha
+  [recurso] adquirido: R1
+  corpo usa R1 sem erro
+  [recurso] destrutor chamado: R1
+  falha ao liberar R1 registrada no destrutor (não pode ser propagada)
+  nenhuma exceção chegou ao chamador
+Cenário 2: corpo lança exceção, liberação também falha
+  [recurso] adquirido: R2
+  corpo usa R2 sem erro
+  corpo lança std::logic_error
+  [recurso] destrutor chamado: R2
+  falha ao liberar R2 registrada no destrutor (não pode ser propagada)
+  capturada: erro no corpo do bloco
+  (não existe equivalente a exceções suprimidas)

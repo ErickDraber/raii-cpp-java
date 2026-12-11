@@ -15,7 +15,9 @@ java/build/ContadorArquivos.class: $(wildcard java/src/*.java)
 	javac -d java/build java/src/*.java
 
 testes: all
-	./testes/executar_testes.sh
+	bash testes/executar_testes.sh
+	bash testes/falha_liberacao.sh
+	python3 testes/contagem_independente.py
 
 clean:
 	rm -rf cpp/contador java/build testes/saidas

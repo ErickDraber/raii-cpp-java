@@ -1,0 +1,14 @@
+Cenário 1: corpo termina normalmente, close() falha
+  [recurso] adquirido: R1
+  corpo usa R1 sem erro
+  [recurso] close() chamado: R1
+  capturada: IOException: falha simulada ao fechar R1
+  suprimidas: 0
+Cenário 2: corpo lança exceção, close() também falha
+  [recurso] adquirido: R2
+  corpo usa R2 sem erro
+  corpo lança IllegalStateException
+  [recurso] close() chamado: R2
+  capturada: IllegalStateException: erro no corpo do try
+  suprimidas: 1
+    - IOException: falha simulada ao fechar R2

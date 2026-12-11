@@ -1,0 +1,67 @@
+name: Testes e relatório
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    name: Compilação e testes (Ubuntu 24.04, GCC, OpenJDK 21)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Instalar strace
+        run: sudo apt-get update && sudo apt-get install -y strace
+
+      - name: Versões
+        run: g++ --version | head -1 && javac -version && python3 --version
+
+      - name: Compilar (C++17 com -Wall -Wextra -Wpedantic, Java)
+        run: make CXXFLAGS="-std=c++17 -Wall -Wextra -Wpedantic -Werror -O2" all
+
+      - name: "T1–T9: saídas C++ e Java contra o esperado e entre si"
+        run: bash testes/executar_testes.sh
+
+      - name: "T10: falha durante a liberação do recurso"
+        run: bash testes/falha_liberacao.sh
+
+      - name: Cálculo independente em Python
+        run: python3 testes/contagem_independente.py
+
+      - name: Verificação de fechamento no nível do SO (strace)
+        run: |
+          bash testes/verificar_fechamento.sh | tee fechamento.txt
+          ! grep -q "NÃO FECHADOS" fechamento.txt
+          [ "$(grep -c 'todo arquivo aberto foi fechado' fechamento.txt)" -eq 2 ]
+
+  relatorio:
+    name: Compilar relatório (XeLaTeX)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar TeX Live e fontes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-xetex texlive-latex-recommended texlive-latex-extra \
+            texlive-lang-portuguese fonts-texgyre fonts-dejavu-core
+
+      - name: Compilar relatorio.tex
+        working-directory: relatorio
+        run: |
+          xelatex -interaction=nonstopmode -halt-on-error relatorio.tex
+          xelatex -interaction=nonstopmode -halt-on-error relatorio.tex
+          ! grep -E "(Reference|Citation) .* undefined" relatorio.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-pdf
+          path: relatorio/relatorio.pdf

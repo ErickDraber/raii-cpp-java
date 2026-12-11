@@ -1,0 +1,7 @@
+# Scripts precisam de LF para rodar no Linux, mesmo se clonados no Windows.
+*.sh  text eol=lf
+*.py  text eol=lf
+# Entradas e saídas esperadas dos testes são comparadas byte a byte:
+# o Git não deve converter fins de linha (t9 usa CRLF de propósito).
+testes/arquivos/** -text
+testes/esperado/** -text
