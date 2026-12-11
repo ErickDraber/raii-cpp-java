@@ -10,9 +10,9 @@ jobs:
     name: Compilação e testes (Ubuntu 24.04, GCC, OpenJDK 21)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -45,13 +45,13 @@ jobs:
     name: Compilar relatório (XeLaTeX)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Instalar TeX Live e fontes
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            texlive-xetex texlive-latex-recommended texlive-latex-extra \
+            texlive-xetex texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
             texlive-lang-portuguese fonts-texgyre fonts-dejavu-core
 
       - name: Compilar relatorio.tex
